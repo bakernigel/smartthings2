@@ -1,6 +1,10 @@
 # smartthings2
 New version of my Smartthings integration using OAuth. Replaces the core Smartthings integration.
 
+<b> New version coming soon to support the new Smartthings authorization method. Currently under test <b>
+
+See https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942 for more details on what is changing and when.
+
 <b> Previously installed versions of Smartthings integration must be deleted before installing this integration <b>
 
 ![logo](https://brands.home-assistant.io/_/smartthings/logo@2x.png)
