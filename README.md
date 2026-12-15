@@ -27,7 +27,7 @@ Due to the SmartThings authentication changes, existing users migrating from v2.
 2. Subscribe to the SmartThings Developer Plan.
 3. Generate a Personal Access Token with the required permissions.
 4. Remove the existing SmartThings integration entry.
-5. Install v2.0.18 and restart Home Assistant.
+5. Install v2.1.0 and restart Home Assistant.
 6. Add the SmartThings integration again using the new authentication process.
 
 Existing entity IDs should be retained when the integration is reconfigured.
