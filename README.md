@@ -1,9 +1,43 @@
 # smartthings2
 New version of my Smartthings integration using OAuth. Replaces the core Smartthings integration.
 
-<b> New version coming soon to support the new Smartthings authorization method. Currently under test <b>
+## SmartThings v2.1.0
 
-See https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942 for more details on what is changing and when.
+### What's Changed
+
+#### New SmartThings Authentication
+- Updated the authentication process to comply with the SmartThings API changes effective December 15, 2026.
+- Based on the SmartThings integration included in Home Assistant Core 2026.12.2.
+- Added Personal Access Token (PAT) based OAuth application registration.
+- Added automatic OAuth access token renewal.
+- Updated SSE subscription handling and automatic reconnection.
+- Retained existing custom Samsung appliance capabilities, commands and entities.
+
+#### Home Assistant Compatibility
+- Updated deprecated climate entity properties to use the new native temperature properties.
+- Replaced deprecated `DeviceInfo.update()` calls.
+- Resolved all ten SmartThings-related deprecation warnings identified during testing.
+- Maintained compatibility with existing entity IDs, automations, scripts and dashboards.
+
+### Important — Migration Required
+
+Due to the SmartThings authentication changes, existing users migrating from v2.0.16 or earlier must reconfigure the integration.
+
+1. Create a Home Assistant backup.
+2. Subscribe to the SmartThings Developer Plan.
+3. Generate a Personal Access Token with the required permissions.
+4. Remove the existing SmartThings integration entry.
+5. Install v2.0.18 and restart Home Assistant.
+6. Add the SmartThings integration again using the new authentication process.
+
+Existing entity IDs should be retained when the integration is reconfigured.
+
+### Useful Links
+
+- [SmartThings authentication changes announcement](https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942)
+- [SmartThings Developer Portal](https://developer.smartthings.com/)
+- [Generate a Personal Access Token](https://account.smartthings.com/tokens)
+- [Home Assistant SmartThings documentation](https://www.home-assistant.io/integrations/smartthings/)
 
 <b> Previously installed versions of Smartthings integration must be deleted before installing this integration <b>
 
