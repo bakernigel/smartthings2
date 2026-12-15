@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from collections.abc import Generator
 import logging
 from typing import Any
 
@@ -11,15 +13,18 @@ from pysmartthings import (
     Command,
     DeviceEvent,
     SmartThings,
+    SmartThingsForbiddenError,
+    SmartThingsQuotaExceededError,
     Status,
 )
 
 from pysmartthings.exceptions import SmartThingsCommandError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from . import FullDevice
-from .const import DOMAIN, MAIN
+from .const import DOMAIN, MAIN, MANAGE_PLANS_URL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +40,25 @@ CUSTOM_DISABLED_CAPABILITIES_CAPABILITY = getattr(
 DISABLED_CAPABILITIES_ATTRIBUTE = getattr(
     Attribute, "DISABLED_CAPABILITIES", "disabledCapabilities"
 )
+
+
+@contextmanager
+def translate_api_errors(entity: Entity) -> Generator[None]:
+    """Translate SmartThings quota and entitlement errors raised by an action."""
+    try:
+        yield
+    except SmartThingsQuotaExceededError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="quota_exceeded",
+            translation_placeholders={"manage_plans_url": MANAGE_PLANS_URL},
+        ) from err
+    except SmartThingsForbiddenError as err:
+        if (entry := entity.platform.config_entry) is not None:
+            entry.async_start_reauth_if_available(entity.hass)
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="entitlement_required"
+        ) from err
 
 
 class SmartThingsEntity(Entity):
@@ -67,25 +91,17 @@ class SmartThingsEntity(Entity):
             name=device.device.label,
         )
         if (ocf := device.device.ocf) is not None:
-            self._attr_device_info.update(
-                {
-                    "manufacturer": ocf.manufacturer_name,
-                    "model": (
-                        (ocf.model_number.split("|")[0]) if ocf.model_number else None
-                    ),
-                    "hw_version": ocf.hardware_version,
-                    "sw_version": ocf.firmware_version,
-                }
+            self._attr_device_info.manufacturer = ocf.manufacturer_name
+            self._attr_device_info.model = (
+                ocf.model_number.split("|")[0] if ocf.model_number else None
             )
+            self._attr_device_info.hw_version = ocf.hardware_version
+            self._attr_device_info.sw_version = ocf.firmware_version
         if (viper := device.device.viper) is not None:
-            self._attr_device_info.update(
-                {
-                    "manufacturer": viper.manufacturer_name,
-                    "model": viper.model_name,
-                    "hw_version": viper.hardware_version,
-                    "sw_version": viper.software_version,
-                }
-            )
+            self._attr_device_info.manufacturer = viper.manufacturer_name
+            self._attr_device_info.model = viper.model_name
+            self._attr_device_info.hw_version = viper.hardware_version
+            self._attr_device_info.sw_version = viper.software_version
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to updates."""
@@ -230,13 +246,14 @@ class SmartThingsEntity(Entity):
         payload.update(kwargs)
 
         try:
-            await self.client.execute_device_command(
-                self.device.device.device_id,
-                capability,
-                command,
-                self.component,
-                **payload,
-            )
+            with translate_api_errors(self):
+                await self.client.execute_device_command(
+                    self.device.device.device_id,
+                    capability,
+                    command,
+                    self.component,
+                    **payload,
+                )
         except SmartThingsCommandError as err:
             error_summary = self._summarize_command_error(err)
             _LOGGER.warning(
